@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 import pandas as pd
 
@@ -24,6 +25,9 @@ class MarketBundle:
     price_source: str = "SignalGlass deterministic demo"
     news_source: str = "SignalGlass deterministic demo"
     company: str = ""
+    price_fetched_at: datetime | None = None
+    news_fetched_at: datetime | None = None
+    news_fetch_failed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

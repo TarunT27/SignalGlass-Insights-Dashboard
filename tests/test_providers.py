@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from importlib import import_module
 
 import pandas as pd
@@ -76,6 +76,8 @@ def test_demo_bundle_is_deterministic_complete_and_isolated() -> None:
     pd.testing.assert_frame_equal(first.news, second.news)
     assert first.ticker == "AAPL"
     assert first.is_demo is True
+    assert first.price_fetched_at is None
+    assert first.news_fetched_at is None
     assert not first.prices.empty
     assert not first.news.empty
     assert list(first.prices.columns) == EXPECTED_PRICE_COLUMNS
@@ -172,6 +174,11 @@ def test_fetch_market_bundle_returns_normalized_live_prices_and_news(
     assert "NewsAPI" in bundle.source
     assert bundle.prices["Close"].tolist() == [101.0, 103.0]
     assert bundle.news["source"].tolist() == ["Example Wire"]
+    assert bundle.price_fetched_at is not None
+    assert bundle.news_fetched_at is not None
+    assert bundle.price_fetched_at.tzinfo == UTC
+    assert bundle.news_fetched_at >= bundle.price_fetched_at
+    assert not bundle.news_fetch_failed
     assert bundle.news["sentiment_label"].tolist() == ["Positive"]
     assert bundle.news["sentiment_score"].iloc[0] > 0
     assert "beat estimates" in bundle.news["sentiment_evidence"].iloc[0]
@@ -252,6 +259,8 @@ def test_prefer_live_prices_falls_back_atomically_when_yfinance_fails(
     assert bundle.is_demo is True
     assert not bundle.prices.empty
     assert "TimeoutError" in str(bundle.notice)
+    assert bundle.price_fetched_at is None
+    assert bundle.news_fetched_at is None
 
 
 def test_newsapi_search_stays_inside_the_plan_lookback_window(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -315,3 +324,28 @@ def test_company_name_lookup_failures_are_not_cached(monkeypatch: pytest.MonkeyP
 )
 def test_news_query_searches_for_the_name_headlines_actually_use(ticker, company, expected) -> None:
     assert providers_module().build_news_query(ticker, company) == expected
+
+
+def test_news_failure_preserves_price_timestamp_and_flags_alert(
+    monkeypatch: pytest.MonkeyPatch, valid_range
+) -> None:
+    providers = providers_module()
+    monkeypatch.setattr(providers.yf, "download", lambda *args, **kwargs: _flat_live_price_frame())
+
+    class FailingNewsClient:
+        def __init__(self, api_key: str) -> None:
+            pass
+
+        def get_everything(self, **kwargs):
+            raise TimeoutError("upstream timed out")
+
+    monkeypatch.setattr(providers, "NewsApiClient", FailingNewsClient)
+
+    bundle = providers.fetch_market_bundle("AAPL", *valid_range, newsapi_key="test-key")
+
+    assert not bundle.is_demo
+    assert bundle.price_fetched_at is not None
+    assert bundle.news_fetched_at is None
+    assert bundle.news_fetch_failed
+    assert "NewsAPI was unavailable" in str(bundle.notice)
+    assert "demo" in bundle.news_source.lower()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import streamlit as st
@@ -40,6 +40,7 @@ from signalglass.ui import (
 from signalglass.windows import DEFAULT_RANGE, RANGE_LABELS, resolve_range
 
 APP_ICON = "assets/brand/signalglass-app-icon.png"
+BENCHMARK_SYMBOLS = ("SPY", "QQQ", "DIA", "IWM")
 
 st.set_page_config(
     page_title="SignalGlass", page_icon=APP_ICON, layout="wide", initial_sidebar_state="collapsed"
@@ -217,6 +218,14 @@ if page in {"Overview", "Compare", "Portfolio"}:
         featured=FEATURED_SYMBOLS,
         limit=4,
     )
+    if page == "Compare":
+        benchmarks = st.multiselect(
+            "Benchmark overlays",
+            BENCHMARK_SYMBOLS,
+            help="Compare the selected symbol against these benchmarks instead of the default peers.",
+        )
+        if benchmarks:
+            comparison_symbols = tuple(dict.fromkeys((symbol, *benchmarks)))
     comparison_bundles = {
         ticker: bundle if ticker == symbol else load_bundle(ticker, mode, "", range_label)
         for ticker in comparison_symbols
@@ -247,13 +256,16 @@ else:
 with header_slot.container():
     render_app_header(
         page,
-        updated_at=datetime.now().strftime("%I:%M %p").lstrip("0"),
+        updated_at=bundle.price_fetched_at.strftime("%H:%M UTC") if bundle.price_fetched_at else None,
         data_label=data_label,
         symbol=symbol,
     )
 
 if bundle.notice and mode == "Live":
-    st.warning(bundle.notice)
+    if bundle.news_fetch_failed:
+        st.error(f"News alert: {bundle.notice}")
+    else:
+        st.warning(bundle.notice)
 if comparison_is_mixed and not bundle.is_demo:
     st.warning("Some comparison symbols could not load live prices and are labeled as demo fallbacks.")
 

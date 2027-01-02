@@ -13,6 +13,7 @@ from signalglass.ui._data import (
     company_name,
     format_compact,
     format_date,
+    format_refresh_timestamp,
     frame,
     html,
     link,
@@ -149,6 +150,7 @@ def render_overview(bundle: Any, derived: Any = None) -> None:
             '<div class="sg-section-heading"><h2>Price</h2><span class="sg-muted">Volume · Sentiment · Events</span></div>',
             unsafe_allow_html=True,
         )
+        st.caption(format_refresh_timestamp(value(bundle, "price_fetched_at")))
         events = value(derived, "events", default=None)
         st.plotly_chart(
             make_overview_chart(snapshot["prices"], events), width="stretch", config={"displayModeBar": False}
@@ -191,6 +193,7 @@ def render_overview(bundle: Any, derived: Any = None) -> None:
             + _article_rows(evidence, compact=True),
             unsafe_allow_html=True,
         )
+        st.caption(format_refresh_timestamp(value(bundle, "news_fetched_at")))
 
 
 __all__ = ["render_overview"]

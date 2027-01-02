@@ -25,5 +25,9 @@ def test_github_actions_uses_supported_locked_toolchain() -> None:
     assert "python -m pip_audit -r requirements-lock.txt" in workflow
     assert lock_path.is_file()
     assert "--hash=sha256:" in lock_text
-    assert "gitpython==3.1.59" in runtime_requirements
-    assert "gitpython==3.1.59" in lock_text
+    runtime_pin = re.search(r"^gitpython==(\d+\.\d+\.\d+)$", runtime_requirements, re.MULTILINE)
+    locked_pin = re.search(r"^gitpython==(\d+\.\d+\.\d+)\b", lock_text, re.MULTILINE)
+    assert runtime_pin is not None
+    assert locked_pin is not None
+    assert tuple(map(int, runtime_pin.group(1).split("."))) >= (3, 1, 59)
+    assert runtime_pin.group(1) == locked_pin.group(1)

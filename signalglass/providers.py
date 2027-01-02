@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from typing import Any
 
@@ -300,12 +300,16 @@ def fetch_market_bundle(
             company=fallback.company,
         )
 
+    price_fetched_at = datetime.now(UTC)
+    news_fetched_at = None
+    news_fetch_failed = False
     company = resolve_company_name(symbol)
     if normalized_news_key:
         news_start = max(start, end - timedelta(days=NEWSAPI_MAX_LOOKBACK_DAYS))
         try:
             news = _fetch_live_news(symbol, news_start, end, normalized_news_key, company=company)
         except Exception as error:
+            news_fetch_failed = True
             demo = load_demo_bundle(symbol, demo_days, end_date=end)
             news = demo.news.copy(deep=True)
             source = "Yahoo Finance prices + SignalGlass deterministic demo news"
@@ -315,6 +319,7 @@ def fetch_market_bundle(
             )
             news_source = "SignalGlass deterministic demo news"
         else:
+            news_fetched_at = datetime.now(UTC)
             source = "Yahoo Finance + NewsAPI"
             notice = None
             news_source = "NewsAPI live headlines"
@@ -337,6 +342,9 @@ def fetch_market_bundle(
         price_source="Yahoo Finance live prices",
         news_source=news_source,
         company=company,
+        price_fetched_at=price_fetched_at,
+        news_fetched_at=news_fetched_at,
+        news_fetch_failed=news_fetch_failed,
     )
 
 

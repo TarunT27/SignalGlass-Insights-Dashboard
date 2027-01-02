@@ -27,7 +27,7 @@ The default experience is deterministic and works immediately. Switch to **Live*
 - **Cost-aware backtesting** — signals include configurable transaction costs, thresholds, and long/cash or long/short rules, with Sharpe ratio, drawdown, turnover, and a buy-and-hold benchmark.
 - **Portfolio risk** — a local SQLite workspace stores only watchlist symbols and allocations, then reports volatility, return, Sharpe ratio, drawdown, and asset risk contributions.
 - **Research-to-execution handoff** — prediction-only JSON follows a versioned schema designed for integration with the companion C++ trading simulator; realized returns are deliberately excluded.
-- **Resilient data provenance** — price and news sources are tracked independently, so a missing or failed news provider cannot silently mislabel the experience.
+- **Resilient data provenance** — price and news sources are tracked independently, with UTC live-fetch timestamps and prominent alerts for NewsAPI errors. Demo data is never marked as a successful live fetch.
 - **Traceable sources** — every headline links to its origin, with untrusted URLs filtered to http(s) before they reach the page.
 - **Recruiter-friendly setup** — deterministic demo data, pinned dependencies, CI, linting, 145 automated tests, and 80% coverage enforcement.
 
@@ -40,6 +40,8 @@ The default experience is deterministic and works immediately. Switch to **Live*
 | **Intelligence** | Auditable headline stream, tone distribution, source coverage, and a sourced market narrative. |
 | **Portfolio** | Persistent research watchlist, allocation controls, cumulative return, drawdown, Sharpe ratio, and risk contributions. |
 | **Signals Lab** | Model leaderboard, walk-forward predictions, cost-aware backtest, benchmark comparison, and execution-signal export. |
+
+On Compare, select SPY, QQQ, DIA, or IWM as benchmark overlays in place of the default peers.
 
 The picker starts with popular symbols such as AAPL, MSFT, NVDA, and TSLA, but accepts any validated Yahoo Finance-compatible ticker—for example AMD, SPY, BRK.B, `^GSPC`, or BTC-USD. The interface adapts from a dense desktop cockpit to a single-column mobile view.
 

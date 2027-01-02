@@ -7,7 +7,7 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-from signalglass.ui._data import format_date, frame, html, link, value
+from signalglass.ui._data import format_date, format_refresh_timestamp, frame, html, link, value
 from signalglass.ui.shell import render_page_title
 
 
@@ -15,6 +15,7 @@ def render_intelligence(bundle: Any, derived: Any = None) -> None:
     """Render source-attributed news intelligence without fetching external data."""
 
     render_page_title("Intelligence", "Trace the headlines, tone, and evidence behind the market narrative.")
+    st.caption(format_refresh_timestamp(value(bundle, "news_fetched_at")))
     news = frame(bundle, "news", "articles", "news_data")
     summary = value(derived, "intelligence_summary", "summary", "insight")
     if not summary:

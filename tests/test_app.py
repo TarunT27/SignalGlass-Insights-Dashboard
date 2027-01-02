@@ -293,3 +293,17 @@ bundle = {{"ticker": "AAPL", "prices": pd.DataFrame(), "news": pd.DataFrame()}}
 
     assert not app.exception
     assert expected_copy in _rendered_copy(app)
+
+
+def test_compare_can_select_benchmark_overlays(keyless_app: AppTest) -> None:
+    keyless_app.query_params["page"] = "Compare"
+    keyless_app.run(timeout=20)
+
+    benchmarks = next(control for control in keyless_app.multiselect if control.label == "Benchmark overlays")
+    benchmarks.set_value(["SPY", "QQQ", "DIA", "IWM"])
+    keyless_app.run(timeout=20)
+
+    assert not keyless_app.exception
+    copy = _rendered_copy(keyless_app)
+    for symbol in ("AAPL", "SPY", "QQQ", "DIA", "IWM"):
+        assert symbol in copy

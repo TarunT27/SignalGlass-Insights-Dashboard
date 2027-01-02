@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, is_dataclass
+from datetime import UTC, datetime
 from html import escape
 from typing import Any
 from urllib.parse import urlparse
@@ -108,3 +109,11 @@ def format_compact(number: float | int | None) -> str:
 def format_date(raw: Any) -> str:
     timestamp = pd.to_datetime(raw, errors="coerce")
     return f"{timestamp.strftime('%b')} {timestamp.day}, {timestamp.year}" if not pd.isna(timestamp) else ""
+
+
+def format_refresh_timestamp(timestamp: datetime | None) -> str:
+    """Format a successful live fetch; demo data has no live timestamp."""
+
+    if timestamp is None:
+        return "Last live refresh: unavailable"
+    return f"Last live refresh: {timestamp.astimezone(UTC):%Y-%m-%d %H:%M:%S} UTC"
